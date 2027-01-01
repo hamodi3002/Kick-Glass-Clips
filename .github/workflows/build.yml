@@ -5,7 +5,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -o kick-glass-clips.zip
+        with:
+          fetch-depth: 0
+      - run: |
+          ZIP=$(git log --pretty=format: --name-only --diff-filter=AMR -- '*.zip' | while read -r f; do [ -f "$f" ] && echo "$f" && break; done)
+          echo "Using: $ZIP"
+          unzip -o "$ZIP"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -17,5 +22,5 @@ jobs:
       - run: gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: kick-glass-clips-apk
+          name: apk
           path: app/build/outputs/apk/debug/app-debug.apk
