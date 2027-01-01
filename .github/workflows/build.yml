@@ -4,6 +4,9 @@ on:
     branches: [main, master]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -29,6 +32,7 @@ jobs:
           NEW_VER="${BASE_VER}.${GITHUB_RUN_NUMBER}"
           NEW_CODE=$((100 + GITHUB_RUN_NUMBER))
           sed -i "s/versionCode .*/versionCode ${NEW_CODE}/; s/versionName .*/versionName \"${NEW_VER}\"/" app/build.gradle
+          echo "VERSION=${NEW_VER}" >> "$GITHUB_ENV"
           echo "Building version: ${NEW_VER} (code ${NEW_CODE})"
 
       - uses: actions/setup-java@v4
@@ -47,3 +51,10 @@ jobs:
         with:
           name: kick-glass-clips-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk kick-glass-clips.apk
+          gh release create "v${VERSION}" kick-glass-clips.apk --title "${VERSION}" --notes "Kick Glass Clips v${VERSION}" --latest
